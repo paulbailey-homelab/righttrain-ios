@@ -1717,3 +1717,25 @@ final class BoardCallingAtTests: XCTestCase {
         XCTAssertTrue(BoardText.callingAt(journey).hasPrefix("Calling at Edinburgh "))
     }
 }
+
+final class WindowSetupDateRangeTests: XCTestCase {
+    private var london: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/London")!
+        return calendar
+    }
+
+    func testRangeEndsAtTheLastMinuteOfTheTwentySeventhUKDay() {
+        // 23:30 UTC on 1 July is 00:30 BST on 2 July, so "today" is 2 July.
+        let now = Date(timeIntervalSince1970: 1_782_948_600)
+        let range = WindowSetupView.departureRange(now: now)
+
+        XCTAssertEqual(range.lowerBound, now)
+        let end = london.dateComponents([.year, .month, .day, .hour, .minute], from: range.upperBound)
+        XCTAssertEqual(end.year, 2026)
+        XCTAssertEqual(end.month, 7)
+        XCTAssertEqual(end.day, 29)
+        XCTAssertEqual(end.hour, 23)
+        XCTAssertEqual(end.minute, 59)
+    }
+}

@@ -10,6 +10,24 @@ struct WindowSetupView: View {
     /// 30 min to 6 h in 30 min steps — the range the backend accepts.
     private static let windowOptions = Array(stride(from: 30, through: 360, by: 30))
 
+    /// The backend expands the timetable for today plus 27 days (UK dates),
+    /// so later searches would find nothing.
+    static let searchableDaysAhead = 27
+
+    /// Departure times the backend has timetable data for: from now to the
+    /// end of the last searchable UK day.
+    static func departureRange(now: Date = Date()) -> ClosedRange<Date> {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/London") ?? .current
+        let today = calendar.startOfDay(for: now)
+        guard let dayAfterLast = calendar.date(byAdding: .day, value: searchableDaysAhead + 1, to: today),
+              let end = calendar.date(byAdding: .minute, value: -1, to: dayAfterLast),
+              end > now else {
+            return now...now.addingTimeInterval(60)
+        }
+        return now...end
+    }
+
     var body: some View {
         @Bindable var viewModel = viewModel
         return Form {
@@ -39,7 +57,7 @@ struct WindowSetupView: View {
             }
 
             Section {
-                DatePicker("Depart after", selection: $viewModel.departureStart, in: Date()..., displayedComponents: [.date, .hourAndMinute])
+                DatePicker("Depart after", selection: $viewModel.departureStart, in: Self.departureRange(), displayedComponents: [.date, .hourAndMinute])
 
                 Picker("Departure window", selection: windowMinutesSelection) {
                     ForEach(Self.windowOptions, id: \.self) { minutes in
